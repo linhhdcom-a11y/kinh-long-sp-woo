@@ -12,7 +12,7 @@ Repository quản lý mã nguồn các plugin WordPress/WooCommerce của VINSPO
 
 ## Cấu trúc
 - `plugins/single-product/` — giao diện sản phẩm đơn dạng catalog/affiliate.
-- `plugins/product-card/` — thẻ sản phẩm Liquid Glass.
+- `plugins/kinh-long-san-pham-woo/` — thẻ sản phẩm Liquid Glass.
 - `plugins/affiliate-tools/` — tiện ích liên kết affiliate và ACF.
 - `docs/` — quy chuẩn và quyết định kỹ thuật dùng chung.
 
