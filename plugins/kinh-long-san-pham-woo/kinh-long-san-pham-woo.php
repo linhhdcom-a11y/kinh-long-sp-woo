@@ -66,6 +66,7 @@ final class KLSW_Product_Cards {
 						<th scope="row"><?php esc_html_e( 'Thay giao diện thẻ sản phẩm', 'kinh-long-san-pham-woo' ); ?></th>
 						<td>
 							<label>
+								<input type="hidden" name="<?php echo esc_attr( self::OPTION ); ?>" value="no">
 								<input type="checkbox" name="<?php echo esc_attr( self::OPTION ); ?>" value="yes" <?php checked( $this->is_enabled() ); ?>>
 								<?php esc_html_e( 'Bật giao diện Kính Lỏng cho vòng lặp sản phẩm WooCommerce', 'kinh-long-san-pham-woo' ); ?>
 							</label>
