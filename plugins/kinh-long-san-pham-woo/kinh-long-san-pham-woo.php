@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Kính Lỏng Sản Phẩm Woo
- * Description: Thay giao diện thẻ sản phẩm WooCommerce bằng phong cách Liquid Glass.
- * Version: 1.0.0
+ * Description: Thay giao diện thẻ sản phẩm WooCommerce bằng phong cách Liquid Glass trên các vòng lặp chuẩn, bao gồm danh mục và widget Elementor dùng template WooCommerce.
+ * Version: 1.1.0
  * Author: VIN SPORT
  * Text Domain: kinh-long-san-pham-woo
  */
@@ -12,13 +12,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class KLSW_Product_Cards {
-	const VERSION = '1.0.0';
+	const VERSION = '1.1.0';
 	const OPTION  = 'klsw_product_cards_enabled';
 
 	public function __construct() {
 		add_action( 'admin_menu', array( $this, 'admin_menu' ) );
 		add_action( 'admin_init', array( $this, 'register_settings' ) );
-		add_action( 'wp', array( $this, 'setup_product_loop' ), 20 );
+		add_filter( 'wc_get_template_part', array( $this, 'locate_product_template' ), 99, 3 );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 	}
 
@@ -58,7 +58,7 @@ final class KLSW_Product_Cards {
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Kính Lỏng Sản Phẩm Woo', 'kinh-long-san-pham-woo' ); ?></h1>
-			<p><?php esc_html_e( 'Quản lý giao diện thẻ sản phẩm Liquid Glass trên các vòng lặp WooCommerce cổ điển.', 'kinh-long-san-pham-woo' ); ?></p>
+			<p><?php esc_html_e( 'Dùng một mẫu thẻ Liquid Glass chung cho danh mục, cửa hàng và các vòng lặp sản phẩm chuẩn của WooCommerce/Elementor.', 'kinh-long-san-pham-woo' ); ?></p>
 			<form method="post" action="options.php">
 				<?php settings_fields( 'klsw_product_cards_group' ); ?>
 				<table class="form-table" role="presentation">
@@ -68,9 +68,9 @@ final class KLSW_Product_Cards {
 							<label>
 								<input type="hidden" name="<?php echo esc_attr( self::OPTION ); ?>" value="no">
 								<input type="checkbox" name="<?php echo esc_attr( self::OPTION ); ?>" value="yes" <?php checked( $this->is_enabled() ); ?>>
-								<?php esc_html_e( 'Bật giao diện Kính Lỏng cho vòng lặp sản phẩm WooCommerce', 'kinh-long-san-pham-woo' ); ?>
+								<?php esc_html_e( 'Bật giao diện Kính Lỏng cho các vòng lặp sản phẩm', 'kinh-long-san-pham-woo' ); ?>
 							</label>
-							<p class="description"><?php esc_html_e( 'Khi tắt, WooCommerce sẽ sử dụng lại giao diện thẻ sản phẩm mặc định của theme.', 'kinh-long-san-pham-woo' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Áp dụng cho danh mục/cửa hàng và widget Elementor sử dụng template content-product.php của WooCommerce. Khi tắt, theme sẽ dùng template mặc định.', 'kinh-long-san-pham-woo' ); ?></p>
 						</td>
 					</tr>
 				</table>
@@ -80,22 +80,36 @@ final class KLSW_Product_Cards {
 		<?php
 	}
 
-	public function setup_product_loop() {
-		if ( ! $this->is_enabled() || ! class_exists( 'WooCommerce' ) ) {
-			return;
+	/**
+	 * Replace WooCommerce's shared product-loop template.
+	 *
+	 * This catches standard archive loops and Elementor product widgets that
+	 * render products through wc_get_template_part( 'content', 'product' ).
+	 */
+	public function locate_product_template( $template, $slug, $name ) {
+		if ( ! $this->is_enabled() || 'content' !== $slug || 'product' !== $name ) {
+			return $template;
 		}
 
-		// Remove the theme/WooCommerce pieces and render one controlled card.
-		remove_action( 'woocommerce_before_shop_loop_item', 'woocommerce_template_loop_product_link_open', 10 );
-		remove_action( 'woocommerce_after_shop_loop_item', 'woocommerce_template_loop_product_link_close', 5 );
-		remove_action( 'woocommerce_before_shop_loop_item_title', 'woocommerce_show_product_loop_sale_flash', 10 );
-		remove_action( 'woocommerce_before_shop_loop_item_title', 'woocommerce_template_loop_product_thumbnail', 10 );
-		remove_action( 'woocommerce_shop_loop_item_title', 'woocommerce_template_loop_product_title', 10 );
-		remove_action( 'woocommerce_after_shop_loop_item_title', 'woocommerce_template_loop_rating', 5 );
-		remove_action( 'woocommerce_after_shop_loop_item_title', 'woocommerce_template_loop_price', 10 );
-		remove_action( 'woocommerce_after_shop_loop_item', 'woocommerce_template_loop_add_to_cart', 10 );
+		$plugin_template = plugin_dir_path( __FILE__ ) . 'templates/content-product.php';
 
-		add_action( 'woocommerce_before_shop_loop_item', array( $this, 'render_card' ), 5 );
+		return is_readable( $plugin_template ) ? $plugin_template : $template;
+	}
+
+	/**
+	 * Render the list item wrapper expected by WooCommerce product grids.
+	 */
+	public function render_loop_item() {
+		global $product;
+
+		if ( ! $product instanceof WC_Product ) {
+			return;
+		}
+		?>
+		<li <?php wc_product_class( 'klsw-product-item', $product ); ?>>
+			<?php $this->render_card(); ?>
+		</li>
+		<?php
 	}
 
 	public function render_card() {
@@ -105,13 +119,13 @@ final class KLSW_Product_Cards {
 			return;
 		}
 
-		$product_id = $product->get_id();
-		$link       = get_permalink( $product_id );
-		$image_id   = $product->get_image_id();
-		$gallery    = $product->get_gallery_image_ids();
-		$second_id  = ! empty( $gallery ) ? absint( $gallery[0] ) : 0;
-		$title      = $product->get_name();
-		$rating     = (float) $product->get_average_rating();
+		$product_id   = $product->get_id();
+		$link         = get_permalink( $product_id );
+		$image_id     = $product->get_image_id();
+		$gallery      = $product->get_gallery_image_ids();
+		$second_id    = ! empty( $gallery ) ? absint( $gallery[0] ) : 0;
+		$title        = $product->get_name();
+		$rating       = (float) $product->get_average_rating();
 		$rating_count = (int) $product->get_rating_count();
 		$review_count = (int) $product->get_review_count();
 		?>
@@ -177,7 +191,8 @@ add_action(
 	'plugins_loaded',
 	static function () {
 		if ( class_exists( 'WooCommerce' ) ) {
-			new KLSW_Product_Cards();
+			$plugin = new KLSW_Product_Cards();
+			$GLOBALS['klsw_product_cards_instance'] = $plugin;
 		}
 	}
 );
